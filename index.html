@@ -9,7 +9,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020104;color:#fff;font-family:Georgia,serif;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 #app{position:fixed;inset:0}
 canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
-#app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;background:radial-gradient(circle at 50% 42%, rgba(255,150,195,.10), transparent 46%),radial-gradient(circle at 18% 78%, rgba(255,90,150,.07), transparent 34%),radial-gradient(circle at 82% 20%, rgba(255,190,220,.06), transparent 32%);animation:pinkPulse 5.5s ease-in-out infinite}
+#app::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 42%, rgba(255,150,195,.09), transparent 46%),radial-gradient(circle at 18% 78%, rgba(255,90,150,.06), transparent 34%),radial-gradient(circle at 82% 20%, rgba(255,190,220,.05), transparent 32%);animation:pinkPulse 5.5s ease-in-out infinite}
 @keyframes pinkPulse{0%,100%{opacity:.6}50%{opacity:1}}
 
 /* Loading screen — coding style */
@@ -253,7 +253,7 @@ for (let i = 0; i < 900; i++) {
 }
 const starGeo = new THREE.BufferGeometry();
 starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-const starMat = new THREE.PointsMaterial({ color: 0xffc4df, size: 0.075, transparent: true, opacity: 0.55, alphaTest: 0.01, depthWrite: false, blending: THREE.AdditiveBlending });
+const starMat = new THREE.PointsMaterial({ color: 0xffc4df, size: 0.09, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending });
 scene.add(new THREE.Points(starGeo, starMat));
 
 // Soft round particle texture — makes every point look like a tiny glow
@@ -342,11 +342,10 @@ geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
 geo.setDrawRange(0, 0);
 const mat = new THREE.PointsMaterial({
   map: dotTexture,
-  size: isMobile ? 0.055 : 0.044,
+  size: isMobile ? 0.065 : 0.05,
   vertexColors: true,
   transparent: true,
   opacity: 0.95,
-  alphaTest: 0.01,
   depthWrite: false,
   blending: THREE.AdditiveBlending
 });
@@ -369,10 +368,9 @@ sparkleGeo.setAttribute('color', new THREE.Float32BufferAttribute(sparkleCol, 3)
 const sparkleMat = new THREE.PointsMaterial({
   map: dotTexture,
   vertexColors: true,
-  size: isMobile ? 0.12 : 0.1,
+  size: isMobile ? 0.135 : 0.115,
   transparent: true,
   opacity: 0,
-  alphaTest: 0.01,
   depthWrite: false,
   blending: THREE.AdditiveBlending
 });
@@ -631,13 +629,13 @@ function tick(ms) {
   });
 
   // twinkle the rose + pink magic + red Sindhi glow
-  mat.size = (isMobile ? 0.055 : 0.044) * (1 + Math.sin(t * 2.3) * 0.09);
+  mat.size = (isMobile ? 0.065 : 0.05) * (1 + Math.sin(t * 2.3) * 0.09);
   mat.opacity = 0.9 + Math.sin(t * 1.5) * 0.07;
   redLight.intensity = 10 + Math.sin(t * 1.7) * 5;
   pinkSpark.intensity = 18 + Math.sin(t * 1.3) * 7;
   starMat.opacity = 0.45 + Math.sin(t * 0.7) * 0.12;
-  starMat.size = 0.075 + Math.sin(t * 1.1) * 0.012;
-  sparkleMat.size = (isMobile ? 0.12 : 0.1) * (1 + Math.sin(t * 2.1) * 0.18);
+  starMat.size = 0.09 + Math.sin(t * 1.1) * 0.014;
+  sparkleMat.size = (isMobile ? 0.135 : 0.115) * (1 + Math.sin(t * 2.1) * 0.18);
 
   if (buildStart === null || builtPoints >= totalPoints) {
     glow.material.opacity = 0.72 + Math.sin(t * 1.1) * 0.12;
@@ -688,6 +686,21 @@ setTimeout(() => {
   buildStart = performance.now();
   hideLoader();
 }, 1150);
+
+// safety net: if the build ever stalls, show the full flower anyway
+setTimeout(() => {
+  if (builtPoints < totalPoints) {
+    builtPoints = totalPoints;
+    geo.setDrawRange(0, totalPoints);
+    glow.material.opacity = 0.8;
+    nameSprite.material.opacity = 1;
+    sparkleMat.opacity = 0.55;
+    textGroup.children.forEach((sp) => { sp.material.opacity = sp.userData.targetOpacity; });
+    bokehSprites.forEach((sp) => { sp.material.opacity = sp.userData.target; });
+    group.scale.set(1, 1, 1);
+    group.position.y = 0;
+  }
+}, 6000);
 
 // Code panel typing animation (live line loops)
 const typedLines = [
