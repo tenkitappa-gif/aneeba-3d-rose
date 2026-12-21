@@ -10,46 +10,45 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020104;col
 #app{position:fixed;inset:0}
 canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 
-/* Loading screen */
+/* Loading screen — coding style */
 #loader{
   position:fixed;inset:0;z-index:50;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  background:radial-gradient(ellipse at 50% 40%, #2a0d1f 0%, #0a0308 55%, #020104 100%);
+  display:flex;align-items:center;justify-content:center;
+  background:#05070c;
   transition:opacity .8s ease, visibility .8s ease;
 }
 #loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
-.loader-heart{
-  width:72px;height:72px;position:relative;
-  transform:rotate(-45deg);
-  animation:beat 1s ease-in-out infinite;
-  filter:drop-shadow(0 0 18px rgba(255,80,140,.8)) drop-shadow(0 0 40px rgba(255,60,120,.35));
-  margin-bottom:34px;
+.loader-editor{
+  width:min(560px, 86vw);
+  background:rgba(11,16,23,.92);
+  border:1px solid rgba(130,170,210,.16);
+  border-radius:14px;
+  box-shadow:0 20px 70px rgba(0,0,0,.5), 0 0 40px rgba(255,90,150,.06);
+  overflow:hidden;
+  font:13px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color:#cfd9e4;
 }
-.loader-heart::before,.loader-heart::after{
-  content:"";position:absolute;width:72px;height:72px;background:linear-gradient(135deg,#ff7eb0,#ff3f86);border-radius:50%;
+.loader-bar-top{
+  display:flex;align-items:center;gap:7px;
+  padding:10px 12px;
+  background:#0f1722;
+  border-bottom:1px solid rgba(130,170,210,.12);
 }
-.loader-heart::before{top:-36px;left:0}
-.loader-heart::after{left:36px;top:0}
-.loader-heart-core{position:absolute;inset:0;background:linear-gradient(135deg,#ff7eb0,#ff3f86);}
-@keyframes beat{
-  0%,100%{transform:rotate(-45deg) scale(1)}
-  15%{transform:rotate(-45deg) scale(1.18)}
-  30%{transform:rotate(-45deg) scale(1)}
-  45%{transform:rotate(-45deg) scale(1.12)}
-  60%{transform:rotate(-45deg) scale(1)}
+.loader-bar-top .d{width:9px;height:9px;border-radius:50%}
+.loader-bar-top .d.r{background:#ff5f57}.loader-bar-top .d.y{background:#febc2e}.loader-bar-top .d.g{background:#28c840}
+.loader-bar-top .fname{margin-left:8px;color:#9fb1c4;font-size:11px}
+.loader-code{padding:16px 18px;min-height:120px}
+.loader-code .cm{color:#7c8698}
+.loader-code .kw{color:#c792ea}
+.loader-code .var{color:#ffcb8b}
+.loader-code .op{color:#89ddff}
+.loader-code .str{color:#c3e88d}
+.loader-code .fn{color:#82aaff}
+.loader-count{
+  position:absolute;right:18px;bottom:16px;
+  font:11px ui-monospace, monospace;color:#8fa3b8;
 }
-.loader-text{
-  font:12px Arial, sans-serif;letter-spacing:5px;color:#ffc6df;text-transform:uppercase;
-  margin-top:10px;
-}
-.loader-bar{
-  width:180px;height:3px;background:rgba(255,255,255,.08);border-radius:999px;margin-top:18px;overflow:hidden;
-}
-.loader-bar span{
-  display:block;height:100%;width:40%;background:linear-gradient(90deg,#ff4f93,#ffb3d1,#ff4f93);
-  border-radius:999px;animation:load 1.2s ease-in-out infinite;
-}
-@keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+.loader-count span{color:#ff8fb3}
 
 /* HUD */
 .hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;z-index:5}
@@ -114,9 +113,18 @@ canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 </head>
 <body>
 <div id="loader">
-  <div class="loader-heart"><div class="loader-heart-core"></div></div>
-  <div class="loader-text">Loading for Aneeba</div>
-  <div class="loader-bar"><span></span></div>
+  <div class="loader-editor">
+    <div class="loader-bar-top">
+      <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+      <span class="fname">building_love.js</span>
+    </div>
+    <div class="loader-code">
+      <div><span class="cm">// preparing a little universe</span></div>
+      <div><span class="kw">const</span> <span class="var">aneeba</span> <span class="op">=</span> <span class="str">"my forever"</span><span class="op">;</span></div>
+      <div><span class="fn">buildFlower</span><span class="op">.</span><span class="fn">from</span><span class="op">(</span><span class="var">aneeba</span><span class="op">)</span><span class="op">;</span> <span id="loaderDots">...</span></div>
+    </div>
+  </div>
+  <div class="loader-count"><span id="loaderPct">0</span>%</div>
 </div>
 
 <div id="app"></div>
@@ -295,6 +303,20 @@ for (const side of [-1, 1]) {
   }
 }
 
+// sort points from center outward so the flower blooms from inside to outside
+const order = positions.map((_, i) => i).sort((a, b) => {
+  const da = Math.hypot(positions[a * 3], positions[a * 3 + 1] - 0.25, positions[a * 3 + 2]);
+  const db = Math.hypot(positions[b * 3], positions[b * 3 + 1] - 0.25, positions[b * 3 + 2]);
+  return da - db;
+});
+const sortedPositions = [], sortedColors = [];
+for (const i of order) {
+  sortedPositions.push(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+  sortedColors.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
+}
+positions.length = 0; positions.push(...sortedPositions);
+colors.length = 0; colors.push(...sortedColors);
+
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
 geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -467,12 +489,19 @@ function tick(ms) {
   requestAnimationFrame(tick);
   const t = ms * 0.001;
 
-  // progressive flower build
+  // progressive flower build — blooms outward from center
   if (buildStart !== null && builtPoints < totalPoints) {
     const p = Math.min(1, (ms - buildStart) / BUILD_MS);
-    const eased = 1 - Math.pow(1 - p, 3);
+    // slow start, smooth bloom
+    const eased = Math.pow(Math.sin(p * Math.PI / 2), 1.7);
     builtPoints = Math.floor(totalPoints * eased);
     geo.setDrawRange(0, builtPoints);
+
+    // flower gently rises and scales up while it builds
+    group.position.y = -0.35 + p * 0.35 + Math.sin(t * 0.8) * 0.06;
+    const buildScale = 0.86 + 0.14 * eased;
+    const breathe = 1 + Math.sin(t * 1.2) * 0.01 * eased;
+    group.scale.set(buildScale * breathe, buildScale * breathe, buildScale * breathe);
 
     const fade = Math.max(0, Math.min(1, (p - 0.55) / 0.45));
     glow.material.opacity = fade * 0.9;
@@ -481,6 +510,13 @@ function tick(ms) {
       const local = Math.max(0, Math.min(1, (p - 0.45 - (i % 12) * 0.015) / 0.35));
       sp.material.opacity = local * sp.userData.targetOpacity;
     });
+
+    if (p >= 1) {
+      builtPoints = totalPoints;
+      geo.setDrawRange(0, totalPoints);
+      group.position.y = 0;
+      group.scale.set(1, 1, 1);
+    }
   }
 
   if (auto) {
@@ -496,11 +532,12 @@ function tick(ms) {
 
   group.rotation.y += (targetRotY - group.rotation.y) * 0.09;
   group.rotation.x += (targetRotX - group.rotation.x) * 0.09;
-  group.position.y = Math.sin(t * 0.8) * 0.06;
 
-  // subtle breathe
-  const s = 1 + Math.sin(t * 1.2) * 0.01;
-  group.scale.set(s, s, s);
+  if (buildStart === null || builtPoints >= totalPoints) {
+    group.position.y = Math.sin(t * 0.8) * 0.06;
+    const s = 1 + Math.sin(t * 1.2) * 0.01;
+    group.scale.set(s, s, s);
+  }
 
   // animate labels slightly + special pulse for red Sindhi label
   textGroup.children.forEach((sp) => {
@@ -533,9 +570,22 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.5 : 2));
 });
 
+// loader coding progress
+const loaderPct = document.getElementById('loaderPct');
+const loaderDots = document.getElementById('loaderDots');
+let loadProgress = 0;
+const loaderTimer = setInterval(() => {
+  loadProgress = Math.min(100, loadProgress + Math.floor(4 + Math.random() * 9));
+  if (loaderPct) loaderPct.textContent = loadProgress;
+  if (loaderDots) loaderDots.textContent = '.'.repeat(1 + (loadProgress % 3));
+  if (loadProgress >= 100) clearInterval(loaderTimer);
+}, 55);
+
 // hide loader
 function hideLoader() {
   const loader = document.getElementById('loader');
+  if (!loader) return;
+  if (loaderPct) loaderPct.textContent = 100;
   loader.classList.add('hidden');
   setTimeout(() => loader.remove(), 900);
 }
@@ -543,13 +593,13 @@ function hideLoader() {
 setTimeout(() => {
   buildStart = performance.now();
   hideLoader();
-}, 900);
+}, 1150);
 
 // Code panel typing animation (live line loops)
 const typedLines = [
-  'love.on("sindhi", () => "مان توسان پيار ڪريان ٿو Aneeba");',
   'flower.grow(117);   // one language at a time',
-  'heart.rotateForever(aneeba);'
+  'heart.rotateForever(aneeba);',
+  'love.language("Sindhi").color("#ff2d3d");'
 ];
 const typedEl = document.getElementById('typedCode');
 let typedLine = 0, typedChar = 0, typedDeleting = false;
