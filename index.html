@@ -309,14 +309,6 @@ const order = positions.map((_, i) => i).sort((a, b) => {
   const db = Math.hypot(positions[b * 3], positions[b * 3 + 1] - 0.25, positions[b * 3 + 2]);
   return da - db;
 });
-const sortedPositions = [], sortedColors = [];
-for (const i of order) {
-  sortedPositions.push(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
-  sortedColors.push(colors[i * 3], colors[i * 3 + 1], colors[i * 3 + 2]);
-}
-positions.length = 0; positions.push(...sortedPositions);
-colors.length = 0; colors.push(...sortedColors);
-
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
 geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
