@@ -100,12 +100,15 @@ canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
   .code-head{margin-bottom:6px;padding-bottom:5px}
   .code-head .d{width:6px;height:6px}
   .code-line{overflow:hidden;text-overflow:ellipsis}
+  .code-live{color:#ff9fc0}
 }
 @media (max-height:620px){
   .top{margin-top:8px}
   .top .small{display:none}
   .bottom{margin-bottom:6px}
-  .code-panel{display:none}
+  .code-panel{padding:6px 9px;line-height:1.5;font-size:9px}
+  .code-head{margin-bottom:4px;padding-bottom:3px}
+  .code-panel > .code-line:nth-child(3){display:none}
 }
 </style>
 </head>
@@ -132,9 +135,10 @@ canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
         <span class="d r"></span><span class="d y"></span><span class="d g"></span>
         <span class="fname">love.js</span>
       </div>
-      <div class="code-line" id="codeLine1"></div>
-      <div class="code-line" id="codeLine2"></div>
-      <div class="code-line" id="codeLine3"></div>
+      <div class="code-line"><span class="kw">const</span> <span class="var">aneeba</span> <span class="op">=</span> <span class="str">"my forever"</span><span class="op">;</span></div>
+      <div class="code-line"><span class="kw">const</span> <span class="var">love</span> <span class="op">=</span> <span class="op">{</span> <span class="fn">to</span><span class="op">:</span> <span class="var">aneeba</span><span class="op">,</span> <span class="fn">in</span><span class="op">:</span> <span class="str">"every language"</span> <span class="op">};</span></div>
+      <div class="code-line"><span class="cm">// no matter the words, it's always you ❤️</span></div>
+      <div class="code-line code-live"><span id="typedCode"></span><span class="cursor"></span></div>
     </div>
   </div>
 </div>
@@ -216,6 +220,10 @@ scene.add(rim);
 const back = new THREE.PointLight(0x8a4dff, 10, 20);
 back.position.set(0, -3, -6);
 scene.add(back);
+
+const redLight = new THREE.PointLight(0xff2d3d, 12, 14);
+redLight.position.set(0, -0.2, 2.2);
+scene.add(redLight);
 
 const group = new THREE.Group();
 scene.add(group);
@@ -347,19 +355,37 @@ function textureFor(text, color) {
 
 const textGroup = new THREE.Group();
 group.add(textGroup);
-const palette = ['#ffd8e8', '#ff91c2', '#b8ffd9', '#fff0f6'];
+
+// colors for each language label — Sindhi is red
+const palette = ['#ffd8e8', '#ff91c2', '#b8ffd9', '#fff0f6', '#ff6b6b', '#ffd36e', '#c7a8ff'];
 languages.forEach((entry, i) => {
   const angle = i * 2.399;
   const rad = 1.2 + (i % 7) * 0.13;
+  const isSindhi = entry[0].toLowerCase() === 'sindhi';
+  const text = isSindhi ? 'مان توسان پيار ڪريان ٿو Aneeba' : entry[1];
+  const color = isSindhi ? '#ff2d3d' : palette[i % palette.length];
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: textureFor(entry[1], palette[i % palette.length]),
+    map: textureFor(text, color),
     transparent: true,
     depthWrite: false,
     opacity: 0
   }));
-  sprite.position.set(Math.cos(angle) * rad, 0.28 + Math.sin(i * 1.7) * 0.78, Math.sin(angle) * rad * 0.75);
-  sprite.scale.set(isMobile ? 1.0 : 1.2, isMobile ? 0.25 : 0.29, 1);
-  sprite.userData = { baseY: sprite.position.y, phase: i * 0.4, targetOpacity: 0.78 };
+  sprite.position.set(
+    isSindhi ? 0 : Math.cos(angle) * rad,
+    isSindhi ? -0.15 : 0.28 + Math.sin(i * 1.7) * 0.78,
+    isSindhi ? 1.35 : Math.sin(angle) * rad * 0.75
+  );
+  sprite.scale.set(
+    isSindhi ? (isMobile ? 1.75 : 2.4) : (isMobile ? 1.0 : 1.2),
+    isSindhi ? (isMobile ? 0.42 : 0.56) : (isMobile ? 0.25 : 0.29),
+    1
+  );
+  sprite.userData = {
+    baseY: sprite.position.y,
+    phase: i * 0.4,
+    targetOpacity: isSindhi ? 1 : 0.78,
+    isSindhi: isSindhi
+  };
   textGroup.add(sprite);
 });
 
@@ -476,10 +502,22 @@ function tick(ms) {
   const s = 1 + Math.sin(t * 1.2) * 0.01;
   group.scale.set(s, s, s);
 
-  // animate labels slightly
+  // animate labels slightly + special pulse for red Sindhi label
   textGroup.children.forEach((sp) => {
     sp.position.y = sp.userData.baseY + Math.sin(t * 0.9 + sp.userData.phase) * 0.03;
+    if (sp.userData.isSindhi) {
+      const pulse = 1 + Math.sin(t * 1.7) * 0.035;
+      sp.scale.x = (isMobile ? 1.75 : 2.4) * pulse;
+      sp.scale.y = (isMobile ? 0.42 : 0.56) * pulse;
+    }
   });
+
+  // twinkle the rose + red Sindhi glow
+  mat.size = (isMobile ? 0.036 : 0.028) * (1 + Math.sin(t * 2.3) * 0.09);
+  mat.opacity = 0.9 + Math.sin(t * 1.5) * 0.07;
+  redLight.intensity = 10 + Math.sin(t * 1.7) * 5;
+  starMat.opacity = 0.45 + Math.sin(t * 0.7) * 0.12;
+  starMat.size = 0.035 + Math.sin(t * 1.1) * 0.006;
 
   camera.position.z += (zoom - camera.position.z) * 0.08;
   camera.lookAt(0, 0.15, 0);
@@ -507,30 +545,38 @@ setTimeout(() => {
   hideLoader();
 }, 900);
 
-// Code panel typing animation
-const codeLines = [
-  '<span class="kw">const</span> <span class="var">aneeba</span> <span class="op">=</span> <span class="str">"my forever"</span><span class="op">;</span>',
-  '<span class="kw">const</span> <span class="var">love</span> <span class="op">=</span> <span class="op">{</span> <span class="fn">to</span><span class="op">:</span> <span class="var">aneeba</span><span class="op">,</span> <span class="fn">in</span><span class="op">:</span> <span class="str">"every language"</span> <span class="op">};</span>',
-  '<span class="cm">// no matter the words, it\'s always you ❤️</span>'
+// Code panel typing animation (live line loops)
+const typedLines = [
+  'love.on("sindhi", () => "مان توسان پيار ڪريان ٿو Aneeba");',
+  'flower.grow(117);   // one language at a time',
+  'heart.rotateForever(aneeba);'
 ];
-const codeEls = codeLines.map((_, i) => document.getElementById('codeLine' + (i + 1)));
-function typeCode(lineIndex, charIndex) {
-  if (lineIndex >= codeLines.length) return;
-  const line = codeLines[lineIndex];
-  const el = codeEls[lineIndex];
-  if (charIndex <= line.length) {
-    // split tags safely so partial html doesn't break
-    const partial = line.slice(0, charIndex);
-    const tagMatch = partial.match(/<[^>]*$/);
-    const safe = tagMatch ? partial.slice(0, partial.length - tagMatch[0].length) : partial;
-    el.innerHTML = safe + (lineIndex === codeLines.length - 1 ? '<span class="cursor"></span>' : '');
-    setTimeout(() => typeCode(lineIndex, charIndex + 1), 22);
+const typedEl = document.getElementById('typedCode');
+let typedLine = 0, typedChar = 0, typedDeleting = false;
+function typeLoop() {
+  const line = typedLines[typedLine];
+  if (!typedDeleting) {
+    typedChar++;
+    typedEl.textContent = line.slice(0, typedChar);
+    if (typedChar >= line.length) {
+      typedDeleting = true;
+      setTimeout(typeLoop, 1400);
+      return;
+    }
+    setTimeout(typeLoop, 26);
   } else {
-    el.innerHTML = line + (lineIndex === codeLines.length - 1 ? '<span class="cursor"></span>' : '');
-    setTimeout(() => typeCode(lineIndex + 1, 0), 180);
+    typedChar -= 2;
+    typedEl.textContent = line.slice(0, Math.max(0, typedChar));
+    if (typedChar <= 0) {
+      typedDeleting = false;
+      typedLine = (typedLine + 1) % typedLines.length;
+      setTimeout(typeLoop, 300);
+      return;
+    }
+    setTimeout(typeLoop, 12);
   }
 }
-setTimeout(() => typeCode(0, 0), 900);
+setTimeout(typeLoop, 700);
 </script>
 </body>
 </html>
