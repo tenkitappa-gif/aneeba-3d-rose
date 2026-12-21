@@ -6,9 +6,9 @@
 <title>I Love You, Aneeba ❤️</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020104;color:#fff;font-family:Georgia,serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020104;color:#fff;font-family:Georgia,serif;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
 #app{position:fixed;inset:0}
-canvas{display:block}
+canvas{display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
 
 /* Loading screen */
 #loader{
@@ -89,9 +89,23 @@ canvas{display:block}
 @keyframes blink{50%{opacity:0}}
 
 @media (max-width:800px){
-  .bottom{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:14px}
-  .code-panel{min-width:0;width:100%;font-size:10px;line-height:1.7;padding:10px 12px}
-  .name-wrap .hint{font-size:9px}
+  .top{margin-top:14px}
+  .top .small{font-size:9px;letter-spacing:3px}
+  .top h1{font-size:clamp(22px,7vw,34px);letter-spacing:2px}
+  .bottom{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px;width:calc(100vw - 20px)}
+  .name-wrap{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .name-wrap .name{font-size:clamp(24px,8vw,36px)}
+  .name-wrap .hint{font-size:8px;letter-spacing:1px;max-width:46vw;text-align:right}
+  .code-panel{min-width:0;width:100%;font-size:9px;line-height:1.6;padding:8px 10px;border-radius:10px}
+  .code-head{margin-bottom:6px;padding-bottom:5px}
+  .code-head .d{width:6px;height:6px}
+  .code-line{overflow:hidden;text-overflow:ellipsis}
+}
+@media (max-height:620px){
+  .top{margin-top:8px}
+  .top .small{display:none}
+  .bottom{margin-bottom:6px}
+  .code-panel{display:none}
 }
 </style>
 </head>
@@ -174,11 +188,12 @@ const app = document.querySelector('#app');
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x050208, 0.028);
 
-const camera = new THREE.PerspectiveCamera(43, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 0.35, 8.8);
+const isMobile = innerWidth < 800 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const camera = new THREE.PerspectiveCamera(isMobile ? 50 : 43, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0.35, isMobile ? 9.4 : 8.8);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x020104, 1);
@@ -229,10 +244,12 @@ const pinks = [
 ];
 function addPoint(x, y, z, c) { positions.push(x, y, z); colors.push(c.r, c.g, c.b); }
 
-for (let i = 0; i < 26000; i++) {
+const roseCount = isMobile ? 15000 : 26000;
+for (let i = 0; i < roseCount; i++) {
   const petal = Math.floor(Math.random() * 9);
   const angle = petal * Math.PI * 2 / 9 + (Math.random() - 0.5) * 0.52;
-  const u = Math.random(), v = (Math.random() - 0.5) * 2;
+  const u = Math.sqrt(Math.random()); // denser outer petals
+  const v = (Math.random() - 0.5) * 2;
   const radius = 0.18 + u * 1.45;
   const x = Math.cos(angle) * radius + v * 0.22 * Math.sin(angle);
   const z = Math.sin(angle) * radius * 0.78 + v * 0.18 * Math.cos(angle);
@@ -273,8 +290,9 @@ for (const side of [-1, 1]) {
 const geo = new THREE.BufferGeometry();
 geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
 geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+geo.setDrawRange(0, 0);
 const mat = new THREE.PointsMaterial({
-  size: 0.028,
+  size: isMobile ? 0.036 : 0.028,
   vertexColors: true,
   transparent: true,
   opacity: 0.95,
@@ -283,6 +301,12 @@ const mat = new THREE.PointsMaterial({
 });
 const rosePoints = new THREE.Points(geo, mat);
 group.add(rosePoints);
+
+// build animation: points reveal progressively instead of flower appearing all at once
+const totalPoints = geo.attributes.position.count;
+let builtPoints = 0;
+let buildStart = null;
+const BUILD_MS = isMobile ? 2100 : 1700;
 
 // soft halo sprite
 function makeGlowTexture() {
@@ -298,7 +322,7 @@ function makeGlowTexture() {
   const t = new THREE.CanvasTexture(c);
   return t;
 }
-const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), transparent: true, depthWrite: false, opacity: 0.9 }));
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), transparent: true, depthWrite: false, opacity: 0 }));
 glow.position.set(0, 0.35, 0);
 glow.scale.set(4.8, 4.8, 1);
 group.add(glow);
@@ -331,11 +355,11 @@ languages.forEach((entry, i) => {
     map: textureFor(entry[1], palette[i % palette.length]),
     transparent: true,
     depthWrite: false,
-    opacity: 0.85
+    opacity: 0
   }));
   sprite.position.set(Math.cos(angle) * rad, 0.28 + Math.sin(i * 1.7) * 0.78, Math.sin(angle) * rad * 0.75);
-  sprite.scale.set(1.2, 0.29, 1);
-  sprite.userData = { baseY: sprite.position.y, phase: i * 0.4 };
+  sprite.scale.set(isMobile ? 1.0 : 1.2, isMobile ? 0.25 : 0.29, 1);
+  sprite.userData = { baseY: sprite.position.y, phase: i * 0.4, targetOpacity: 0.78 };
   textGroup.add(sprite);
 });
 
@@ -343,36 +367,69 @@ languages.forEach((entry, i) => {
 const nameSprite = new THREE.Sprite(new THREE.SpriteMaterial({
   map: textureFor('Aneeba ❤️', '#fff0f7'),
   transparent: true,
-  depthWrite: false
+  depthWrite: false,
+  opacity: 0
 }));
 nameSprite.position.set(0, 0.35, 1.25);
-nameSprite.scale.set(2.1, 0.5, 1);
+nameSprite.scale.set(isMobile ? 1.7 : 2.1, isMobile ? 0.42 : 0.5, 1);
 group.add(nameSprite);
 
-// Interaction: drag rotate + wheel zoom + touch
+// Interaction: drag rotate + pinch zoom + wheel
 let down = false, px = 0, py = 0, auto = true;
 let targetRotX = 0, targetRotY = 0;
 let velX = 0, velY = 0;
-let zoom = 8.8;
+let zoom = isMobile ? 9.4 : 8.8;
 const minZoom = 5.5, maxZoom = 14;
+const pointers = new Map();
+let lastPinch = null;
+
+function pinchDistance() {
+  const pts = [...pointers.values()];
+  return pts.length >= 2 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : null;
+}
 
 renderer.domElement.addEventListener('pointerdown', (e) => {
-  down = true; auto = false; px = e.clientX; py = e.clientY;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   renderer.domElement.setPointerCapture(e.pointerId);
+  down = true; auto = false; px = e.clientX; py = e.clientY;
+  lastPinch = pinchDistance();
 });
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!down) return;
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (pointers.size >= 2) {
+    const d = pinchDistance();
+    if (d !== null && lastPinch !== null) {
+      zoom -= (d - lastPinch) * 0.02;
+      zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
+    }
+    lastPinch = d;
+    return;
+  }
+
   const dx = e.clientX - px;
   const dy = e.clientY - py;
-  targetRotY += dx * 0.006;
-  targetRotX += dy * 0.004;
-  targetRotX = Math.max(-0.9, Math.min(0.9, targetRotX));
-  velY = dx * 0.0008;
-  velX = dy * 0.0005;
+  targetRotY += dx * 0.007;
+  targetRotX += dy * 0.005;
+  targetRotX = Math.max(-1.1, Math.min(1.1, targetRotX));
+  velY = dx * 0.001;
+  velX = dy * 0.0007;
   px = e.clientX; py = e.clientY;
 });
-renderer.domElement.addEventListener('pointerup', () => { down = false; auto = true; });
-renderer.domElement.addEventListener('pointerleave', () => { if (down) { down = false; auto = true; } });
+function releasePointer(e) {
+  pointers.delete(e.pointerId);
+  lastPinch = pinchDistance();
+  if (pointers.size === 0) {
+    down = false; auto = true;
+  } else {
+    const p = [...pointers.values()][0];
+    px = p.x; py = p.y;
+  }
+}
+renderer.domElement.addEventListener('pointerup', releasePointer);
+renderer.domElement.addEventListener('pointercancel', releasePointer);
+renderer.domElement.addEventListener('pointerleave', (e) => { if (pointers.has(e.pointerId)) releasePointer(e); });
 
 renderer.domElement.addEventListener('wheel', (e) => {
   e.preventDefault();
@@ -380,41 +437,39 @@ renderer.domElement.addEventListener('wheel', (e) => {
   zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
 }, { passive: false });
 
-// touch pinch
-let lastPinch = null;
-renderer.domElement.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 2) {
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const d = Math.hypot(dx, dy);
-    if (lastPinch !== null) {
-      zoom -= (d - lastPinch) * 0.02;
-      zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
-    }
-    lastPinch = d;
-  }
-}, { passive: true });
-renderer.domElement.addEventListener('touchend', () => { lastPinch = null; }, { passive: true });
-
 function tick(ms) {
   requestAnimationFrame(tick);
   const t = ms * 0.001;
 
-  if (auto) {
-    targetRotY += 0.0025;
-    targetRotX += (Math.sin(t * 0.35) * 0.08 - targetRotX) * 0.01;
-  } else {
-    // gentle inertia
-    if (!down) {
-      targetRotY += velY;
-      targetRotX += velX;
-      velY *= 0.95;
-      velX *= 0.95;
-    }
+  // progressive flower build
+  if (buildStart !== null && builtPoints < totalPoints) {
+    const p = Math.min(1, (ms - buildStart) / BUILD_MS);
+    const eased = 1 - Math.pow(1 - p, 3);
+    builtPoints = Math.floor(totalPoints * eased);
+    geo.setDrawRange(0, builtPoints);
+
+    const fade = Math.max(0, Math.min(1, (p - 0.55) / 0.45));
+    glow.material.opacity = fade * 0.9;
+    nameSprite.material.opacity = fade * 1;
+    textGroup.children.forEach((sp, i) => {
+      const local = Math.max(0, Math.min(1, (p - 0.45 - (i % 12) * 0.015) / 0.35));
+      sp.material.opacity = local * sp.userData.targetOpacity;
+    });
   }
 
-  group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
-  group.rotation.x += (targetRotX - group.rotation.x) * 0.08;
+  if (auto) {
+    targetRotY += 0.0035;
+    targetRotX += (Math.sin(t * 0.35) * 0.08 - targetRotX) * 0.01;
+  } else if (!down) {
+    // gentle inertia after drag
+    targetRotY += velY;
+    targetRotX += velX;
+    velY *= 0.94;
+    velX *= 0.94;
+  }
+
+  group.rotation.y += (targetRotY - group.rotation.y) * 0.09;
+  group.rotation.x += (targetRotX - group.rotation.x) * 0.09;
   group.position.y = Math.sin(t * 0.8) * 0.06;
 
   // subtle breathe
@@ -437,6 +492,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.5 : 2));
 });
 
 // hide loader
@@ -445,8 +501,11 @@ function hideLoader() {
   loader.classList.add('hidden');
   setTimeout(() => loader.remove(), 900);
 }
-// wait a moment for textures/canvas to settle
-setTimeout(hideLoader, 1400);
+// wait a moment for textures/canvas to settle, then build flower in front of the viewer
+setTimeout(() => {
+  buildStart = performance.now();
+  hideLoader();
+}, 900);
 
 // Code panel typing animation
 const codeLines = [
