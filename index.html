@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Love You, Aneeba ❤️</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#020104;color:#fff;font-family:Georgia,serif}
+#app{position:fixed;inset:0}
+canvas{display:block}
+
+/* Loading screen */
+#loader{
+  position:fixed;inset:0;z-index:50;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%, #2a0d1f 0%, #0a0308 55%, #020104 100%);
+  transition:opacity .8s ease, visibility .8s ease;
+}
+#loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-heart{
+  width:72px;height:72px;position:relative;
+  transform:rotate(-45deg);
+  animation:beat 1s ease-in-out infinite;
+  filter:drop-shadow(0 0 18px rgba(255,80,140,.8)) drop-shadow(0 0 40px rgba(255,60,120,.35));
+  margin-bottom:34px;
+}
+.loader-heart::before,.loader-heart::after{
+  content:"";position:absolute;width:72px;height:72px;background:linear-gradient(135deg,#ff7eb0,#ff3f86);border-radius:50%;
+}
+.loader-heart::before{top:-36px;left:0}
+.loader-heart::after{left:36px;top:0}
+.loader-heart-core{position:absolute;inset:0;background:linear-gradient(135deg,#ff7eb0,#ff3f86);}
+@keyframes beat{
+  0%,100%{transform:rotate(-45deg) scale(1)}
+  15%{transform:rotate(-45deg) scale(1.18)}
+  30%{transform:rotate(-45deg) scale(1)}
+  45%{transform:rotate(-45deg) scale(1.12)}
+  60%{transform:rotate(-45deg) scale(1)}
+}
+.loader-text{
+  font:12px Arial, sans-serif;letter-spacing:5px;color:#ffc6df;text-transform:uppercase;
+  margin-top:10px;
+}
+.loader-bar{
+  width:180px;height:3px;background:rgba(255,255,255,.08);border-radius:999px;margin-top:18px;overflow:hidden;
+}
+.loader-bar span{
+  display:block;height:100%;width:40%;background:linear-gradient(90deg,#ff4f93,#ffb3d1,#ff4f93);
+  border-radius:999px;animation:load 1.2s ease-in-out infinite;
+}
+@keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
+
+/* HUD */
+.hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;z-index:5}
+.top{margin-top:22px;text-align:center;text-shadow:0 0 18px #ff4c9c, 0 0 40px rgba(255,76,156,.25)}
+.top .small{font:11px Arial;letter-spacing:5px;color:#ffc6df}
+.top h1{font-size:clamp(25px,5vw,48px);font-weight:400;letter-spacing:3px;margin:7px 0 0;color:#ffe4ef}
+.bottom{margin-top:auto;margin-bottom:22px;width:min(920px, calc(100vw - 32px));display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.name-wrap{text-align:left;pointer-events:none;text-shadow:0 0 12px #ff6cae}
+.name-wrap .name{font-size:clamp(28px,5vw,46px);font-style:italic;color:#ffd0e4;line-height:1}
+.name-wrap .hint{margin-top:8px;font:10px Arial, sans-serif;letter-spacing:2px;color:#bca9b6;text-transform:uppercase}
+
+/* Code panel */
+.code-panel{
+  pointer-events:none;
+  background:rgba(12, 10, 16, 0.62);
+  border:1px solid rgba(255,140,180,0.18);
+  border-radius:12px;
+  padding:14px 16px 12px;
+  min-width:min(420px, 52vw);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow:0 10px 35px rgba(0,0,0,.35), 0 0 30px rgba(255,70,130,.06);
+  font:12px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  color:#d8dbe6;
+  text-align:left;
+}
+.code-head{display:flex;align-items:center;gap:7px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.07)}
+.code-head .d{width:8px;height:8px;border-radius:50%}
+.code-head .d.r{background:#ff5f57}.code-head .d.y{background:#febc2e}.code-head .d.g{background:#28c840}
+.code-head .fname{margin-left:8px;font-size:10px;color:#9a93a5;letter-spacing:.5px}
+.kw{color:#c792ea}.fn{color:#82aaff}.str{color:#c3e88d}.var{color:#ffcb8b}.cm{color:#7c8698}.op{color:#89ddff}.num{color:#f78c6c}
+.code-line{white-space:nowrap}
+.cursor{
+  display:inline-block;width:7px;height:1em;background:#ff8fb3;vertical-align:text-bottom;margin-left:3px;
+  animation:blink .9s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+
+@media (max-width:800px){
+  .bottom{flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .code-panel{min-width:0;width:100%;font-size:10px;line-height:1.7;padding:10px 12px}
+  .name-wrap .hint{font-size:9px}
+}
+</style>
+</head>
+<body>
+<div id="loader">
+  <div class="loader-heart"><div class="loader-heart-core"></div></div>
+  <div class="loader-text">Loading for Aneeba</div>
+  <div class="loader-bar"><span></span></div>
+</div>
+
+<div id="app"></div>
+<div class="hud">
+  <div class="top">
+    <div class="small">A LITTLE UNIVERSE MADE FOR</div>
+    <h1>I LOVE YOU</h1>
+  </div>
+  <div class="bottom">
+    <div class="name-wrap">
+      <div class="name">Aneeba</div>
+      <div class="hint">drag to rotate • scroll to zoom</div>
+    </div>
+    <div class="code-panel" aria-label="code">
+      <div class="code-head">
+        <span class="d r"></span><span class="d y"></span><span class="d g"></span>
+        <span class="fname">love.js</span>
+      </div>
+      <div class="code-line" id="codeLine1"></div>
+      <div class="code-line" id="codeLine2"></div>
+      <div class="code-line" id="codeLine3"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const LANGUAGES = [
+["English","I love you"],["Hindi","मैं तुमसे प्यार करता/करती हूँ"],["Bengali","আমি তোমাকে ভালোবাসি"],
+["Urdu","میں تم سے محبت کرتا/کرتی ہوں"],["Arabic","أحبك"],["Chinese (Simplified)","我爱你"],
+["Chinese (Traditional)","我愛你"],["Japanese","愛してる"],["Korean","사랑해"],["Russian","Я тебя люблю"],
+["French","Je t’aime"],["Spanish","Te amo"],["Portuguese","Eu te amo"],["German","Ich liebe dich"],
+["Italian","Ti amo"],["Dutch","Ik hou van jou"],["Turkish","Seni seviyorum"],["Greek","Σ’ αγαπώ"],
+["Thai","ฉันรักคุณ"],["Vietnamese","Anh yêu em"],["Indonesian","Aku cinta kamu"],["Malay","Saya cintakan awak"],
+["Filipino","Mahal kita"],["Swahili","Nakupenda"],["Afrikaans","Ek het jou lief"],["Albanian","Të dua"],
+["Amharic","እወድሻለሁ"],["Armenian","Ես քեզ սիրում եմ"],["Azerbaijani","Mən səni sevirəm"],
+["Basque","Maite zaitut"],["Belarusian","Я цябе кахаю"],["Bosnian","Volim te"],["Bulgarian","Обичам те"],
+["Catalan","T’estimo"],["Cebuano","Gihigugma tika"],["Croatian","Volim te"],["Czech","Miluji tě"],
+["Danish","Jeg elsker dig"],["Estonian","Ma armastan sind"],["Finnish","Rakastan sinua"],["Galician","Quérote"],
+["Georgian","მიყვარხარ"],["Gujarati","હું તને પ્રેમ કરું છું"],["Haitian Creole","Mwen renmen ou"],
+["Hausa","Ina son ka/ki"],["Hebrew","אני אוהב/ת אותך"],["Hungarian","Szeretlek"],["Icelandic","Ég elska þig"],
+["Igbo","A hụrụ m gị n’anya"],["Irish","Tá grá agam duit"],["Javanese","Aku tresna karo kowe"],
+["Kannada","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],["Kazakh","Мен сені жақсы көремін"],["Khmer","ខ្ញុំស្រឡាញ់អ្នក"],
+["Kinyarwanda","Ndagukunda"],["Kurdish","Ez ji te hez dikim"],["Kyrgyz","Мен сени сүйөм"],
+["Lao","ຂ້ອຍຮັກເຈົ້າ"],["Latin","Te amo"],["Latvian","Es tevi mīlu"],["Lithuanian","Aš tave myliu"],
+["Luxembourgish","Ech hunn dech gär"],["Macedonian","Те сакам"],["Malagasy","Tiako ianao"],
+["Malayalam","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["Maltese","Inħobbok"],["Maori","Aroha ahau ki a koe"],
+["Marathi","मी तुझ्यावर प्रेम करतो/करते"],["Mongolian","Би чамд хайртай"],["Nepali","म तिमीलाई माया गर्छु"],
+["Norwegian","Jeg elsker deg"],["Odia","ମୁଁ ତୁମକୁ ଭଲ ପାଏ"],["Pashto","زه تا سره مینه لرم"],
+["Persian","دوستت دارم"],["Polish","Kocham cię"],["Punjabi","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ/ਕਰਦੀ ਹਾਂ"],
+["Romanian","Te iubesc"],["Serbian","Волим те"],["Sinhala","මම ඔයාට ආදරෙයි"],
+["Slovak","Ľúbim ťa"],["Slovenian","Ljubim te"],["Somali","Waan ku jeclahay"],
+["Sundanese","Abdi bogoh ka anjeun"],["Swedish","Jag älskar dig"],["Tamil","நான் உன்னை காதலிக்கிறேன்"],
+["Telugu","నేను నిన్ను ప్రేమిస్తున్నాను"],["Ukrainian","Я тебе кохаю"],["Uzbek","Men seni sevaman"],
+["Welsh","Rwy’n dy garu di"],["Yoruba","Mo nífẹ̀ẹ́ rẹ"],["Zulu","Ngiyakuthanda"],
+["Esperanto","Mi amas vin"],["Tibetan","ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད།"],
+["Burmese","မင်းကိုချစ်တယ်"],["Māori","Kei te aroha au ki a koe"],["Chichewa","Ndimakukonda"],
+["Tajik","Ман туро дӯст медорам"],["Turkmen","Men seni söýýärin"],["Uyghur","مەن سېنى سۆيىمەن"],
+["Yiddish","איך האָב דיך ליב"],["Hawaiian","Aloha wau iā ʻoe"],["Samoan","Ou te alofa ia te oe"],
+["Tongan","ʻOku ou ʻofa atu"],["Fijian","Au domoni iko"],["Shona","Ndinokuda"],
+["Sesotho","Kea u rata"],["Tswana","Ke a go rata"],["Xhosa","Ndiyakuthanda"],
+["Lingala","Nalingi yo"],["Wolof","Dama la bëgg"],["Quechua","Kuyayki"],
+["Guarani","Rohayhu"],["Aymara","Munsma"],["Hmong","Kuv hlub koj"],
+["Cantonese","我愛你"],["Min Nan","Góa ài lí"],["Sanskrit","त्वयि अनुरक्तोऽस्मि"],
+["Konkani","हांव तुजेर मोग करता"],["Bhojpuri","हम तोहरा से प्यार करीला"],["Dogri","में तुगी प्यार करदा/करदी आं"],
+["Meitei","ꯑꯩ ꯅꯪꯕꯨ ꯅꯨꯡꯁꯤ"],["Sindhi","مان توسان پيار ڪريان ٿو"],["Balochi","Man تو را دوست داراں"]
+];
+const languages = LANGUAGES.slice(0, 117);
+
+const app = document.querySelector('#app');
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050208, 0.028);
+
+const camera = new THREE.PerspectiveCamera(43, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 0.35, 8.8);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x020104, 1);
+app.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+
+const key = new THREE.PointLight(0xff6aa9, 55, 30);
+key.position.set(4, 4, 6);
+scene.add(key);
+
+const fill = new THREE.PointLight(0x5cf0c2, 18, 22);
+fill.position.set(-4, -1, 4);
+scene.add(fill);
+
+const rim = new THREE.PointLight(0xffc2dd, 28, 25);
+rim.position.set(-2, 3, -5);
+scene.add(rim);
+
+const back = new THREE.PointLight(0x8a4dff, 10, 20);
+back.position.set(0, -3, -6);
+scene.add(back);
+
+const group = new THREE.Group();
+scene.add(group);
+
+// subtle star/sparkle background
+const starPos = [];
+for (let i = 0; i < 900; i++) {
+  const r = 10 + Math.random() * 18;
+  const t = Math.random() * Math.PI * 2;
+  const p = Math.acos(2 * Math.random() - 1);
+  starPos.push(r * Math.sin(p) * Math.cos(t), r * Math.sin(p) * Math.sin(t), r * Math.cos(p));
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({ color: 0xffd9ea, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false });
+scene.add(new THREE.Points(starGeo, starMat));
+
+// Rose-shaped point cloud
+const positions = [], colors = [];
+const pinks = [
+  new THREE.Color('#ff8fbd'),
+  new THREE.Color('#ffb8d3'),
+  new THREE.Color('#d9367b'),
+  new THREE.Color('#f46ca5'),
+  new THREE.Color('#ff5f9f')
+];
+function addPoint(x, y, z, c) { positions.push(x, y, z); colors.push(c.r, c.g, c.b); }
+
+for (let i = 0; i < 26000; i++) {
+  const petal = Math.floor(Math.random() * 9);
+  const angle = petal * Math.PI * 2 / 9 + (Math.random() - 0.5) * 0.52;
+  const u = Math.random(), v = (Math.random() - 0.5) * 2;
+  const radius = 0.18 + u * 1.45;
+  const x = Math.cos(angle) * radius + v * 0.22 * Math.sin(angle);
+  const z = Math.sin(angle) * radius * 0.78 + v * 0.18 * Math.cos(angle);
+  const curl = Math.pow(u, 1.3) * 0.35;
+  const y = 0.25 + Math.sin(u * Math.PI) * 0.55 - curl + v * 0.14 + (Math.random() - 0.5) * 0.08;
+  const c = pinks[Math.floor(Math.random() * pinks.length)].clone().multiplyScalar(0.72 + Math.random() * 0.55);
+  addPoint(x, y, z, c);
+}
+
+// inner glow core
+for (let i = 0; i < 1800; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.random() * 0.45;
+  const y = 0.15 + (Math.random() - 0.5) * 0.35;
+  addPoint(Math.cos(a) * r, y, Math.sin(a) * r * 0.6, new THREE.Color('#ff9fc4').multiplyScalar(0.9));
+}
+
+// Stem
+const green = new THREE.Color('#20c982'), green2 = new THREE.Color('#08794c');
+for (let i = 0; i < 2200; i++) {
+  const t = Math.random();
+  const sway = Math.sin(t * Math.PI) * 0.06;
+  addPoint((Math.random() - 0.5) * 0.06 + sway, -0.15 - t * 2.55, (Math.random() - 0.5) * 0.06, green2.clone().multiplyScalar(0.8 + Math.random() * 0.4));
+}
+// Leaves
+for (const side of [-1, 1]) {
+  for (let i = 0; i < 900; i++) {
+    const t = Math.random();
+    const a = (Math.random() - 0.5) * Math.PI;
+    const x = side * (0.08 + t * 0.78);
+    const y = -1.05 - t * 0.48 + Math.sin(t * Math.PI) * 0.08;
+    const z = Math.sin(a) * 0.18 * Math.sin(t * Math.PI);
+    const c = (Math.random() > 0.5 ? green : green2).clone().multiplyScalar(0.75 + Math.random() * 0.4);
+    addPoint(x, y, z, c);
+  }
+}
+
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+const mat = new THREE.PointsMaterial({
+  size: 0.028,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.95,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+const rosePoints = new THREE.Points(geo, mat);
+group.add(rosePoints);
+
+// soft halo sprite
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
+  g.addColorStop(0, 'rgba(255,120,170,0.55)');
+  g.addColorStop(0.35, 'rgba(255,80,140,0.18)');
+  g.addColorStop(1, 'rgba(255,80,140,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), transparent: true, depthWrite: false, opacity: 0.9 }));
+glow.position.set(0, 0.35, 0);
+glow.scale.set(4.8, 4.8, 1);
+group.add(glow);
+
+// Multilingual text labels
+function textureFor(text, color) {
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 150;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 640, 150);
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.font = 'bold 43px Georgia, serif';
+  x.shadowColor = color;
+  x.shadowBlur = 18;
+  x.fillStyle = color;
+  x.fillText(text, 320, 75, 610);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const textGroup = new THREE.Group();
+group.add(textGroup);
+const palette = ['#ffd8e8', '#ff91c2', '#b8ffd9', '#fff0f6'];
+languages.forEach((entry, i) => {
+  const angle = i * 2.399;
+  const rad = 1.2 + (i % 7) * 0.13;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: textureFor(entry[1], palette[i % palette.length]),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.85
+  }));
+  sprite.position.set(Math.cos(angle) * rad, 0.28 + Math.sin(i * 1.7) * 0.78, Math.sin(angle) * rad * 0.75);
+  sprite.scale.set(1.2, 0.29, 1);
+  sprite.userData = { baseY: sprite.position.y, phase: i * 0.4 };
+  textGroup.add(sprite);
+});
+
+// Floating name in the center
+const nameSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: textureFor('Aneeba ❤️', '#fff0f7'),
+  transparent: true,
+  depthWrite: false
+}));
+nameSprite.position.set(0, 0.35, 1.25);
+nameSprite.scale.set(2.1, 0.5, 1);
+group.add(nameSprite);
+
+// Interaction: drag rotate + wheel zoom + touch
+let down = false, px = 0, py = 0, auto = true;
+let targetRotX = 0, targetRotY = 0;
+let velX = 0, velY = 0;
+let zoom = 8.8;
+const minZoom = 5.5, maxZoom = 14;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  down = true; auto = false; px = e.clientX; py = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!down) return;
+  const dx = e.clientX - px;
+  const dy = e.clientY - py;
+  targetRotY += dx * 0.006;
+  targetRotX += dy * 0.004;
+  targetRotX = Math.max(-0.9, Math.min(0.9, targetRotX));
+  velY = dx * 0.0008;
+  velX = dy * 0.0005;
+  px = e.clientX; py = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', () => { down = false; auto = true; });
+renderer.domElement.addEventListener('pointerleave', () => { if (down) { down = false; auto = true; } });
+
+renderer.domElement.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoom += e.deltaY * 0.01;
+  zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
+}, { passive: false });
+
+// touch pinch
+let lastPinch = null;
+renderer.domElement.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const d = Math.hypot(dx, dy);
+    if (lastPinch !== null) {
+      zoom -= (d - lastPinch) * 0.02;
+      zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
+    }
+    lastPinch = d;
+  }
+}, { passive: true });
+renderer.domElement.addEventListener('touchend', () => { lastPinch = null; }, { passive: true });
+
+function tick(ms) {
+  requestAnimationFrame(tick);
+  const t = ms * 0.001;
+
+  if (auto) {
+    targetRotY += 0.0025;
+    targetRotX += (Math.sin(t * 0.35) * 0.08 - targetRotX) * 0.01;
+  } else {
+    // gentle inertia
+    if (!down) {
+      targetRotY += velY;
+      targetRotX += velX;
+      velY *= 0.95;
+      velX *= 0.95;
+    }
+  }
+
+  group.rotation.y += (targetRotY - group.rotation.y) * 0.08;
+  group.rotation.x += (targetRotX - group.rotation.x) * 0.08;
+  group.position.y = Math.sin(t * 0.8) * 0.06;
+
+  // subtle breathe
+  const s = 1 + Math.sin(t * 1.2) * 0.01;
+  group.scale.set(s, s, s);
+
+  // animate labels slightly
+  textGroup.children.forEach((sp) => {
+    sp.position.y = sp.userData.baseY + Math.sin(t * 0.9 + sp.userData.phase) * 0.03;
+  });
+
+  camera.position.z += (zoom - camera.position.z) * 0.08;
+  camera.lookAt(0, 0.15, 0);
+
+  renderer.render(scene, camera);
+}
+tick(0);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// hide loader
+function hideLoader() {
+  const loader = document.getElementById('loader');
+  loader.classList.add('hidden');
+  setTimeout(() => loader.remove(), 900);
+}
+// wait a moment for textures/canvas to settle
+setTimeout(hideLoader, 1400);
+
+// Code panel typing animation
+const codeLines = [
+  '<span class="kw">const</span> <span class="var">aneeba</span> <span class="op">=</span> <span class="str">"my forever"</span><span class="op">;</span>',
+  '<span class="kw">const</span> <span class="var">love</span> <span class="op">=</span> <span class="op">{</span> <span class="fn">to</span><span class="op">:</span> <span class="var">aneeba</span><span class="op">,</span> <span class="fn">in</span><span class="op">:</span> <span class="str">"every language"</span> <span class="op">};</span>',
+  '<span class="cm">// no matter the words, it\'s always you ❤️</span>'
+];
+const codeEls = codeLines.map((_, i) => document.getElementById('codeLine' + (i + 1)));
+function typeCode(lineIndex, charIndex) {
+  if (lineIndex >= codeLines.length) return;
+  const line = codeLines[lineIndex];
+  const el = codeEls[lineIndex];
+  if (charIndex <= line.length) {
+    // split tags safely so partial html doesn't break
+    const partial = line.slice(0, charIndex);
+    const tagMatch = partial.match(/<[^>]*$/);
+    const safe = tagMatch ? partial.slice(0, partial.length - tagMatch[0].length) : partial;
+    el.innerHTML = safe + (lineIndex === codeLines.length - 1 ? '<span class="cursor"></span>' : '');
+    setTimeout(() => typeCode(lineIndex, charIndex + 1), 22);
+  } else {
+    el.innerHTML = line + (lineIndex === codeLines.length - 1 ? '<span class="cursor"></span>' : '');
+    setTimeout(() => typeCode(lineIndex + 1, 0), 180);
+  }
+}
+setTimeout(() => typeCode(0, 0), 900);
+</script>
+</body>
+</html>
